@@ -19,9 +19,11 @@ import jakarta.validation.Valid;
 public class OfferingController {
 
     private final OfferingService offeringService;
+    private final OfferingClosingService offeringClosingService;
 
-    public OfferingController(OfferingService offeringService) {
+    public OfferingController(OfferingService offeringService, OfferingClosingService offeringClosingService) {
         this.offeringService = offeringService;
+        this.offeringClosingService = offeringClosingService;
     }
 
     @PostMapping
@@ -38,5 +40,10 @@ public class OfferingController {
     @GetMapping("/{id}")
     public OfferingResponse get(@PathVariable UUID id) {
         return offeringService.getOffering(id);
+    }
+
+    @PostMapping("/{id}/close")
+    public OfferingResponse close(@PathVariable UUID id) {
+        return offeringClosingService.closeOffering(id);
     }
 }
