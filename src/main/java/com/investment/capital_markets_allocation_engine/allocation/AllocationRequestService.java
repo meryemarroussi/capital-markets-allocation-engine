@@ -1,17 +1,16 @@
 package com.investment.capital_markets_allocation_engine.allocation;
 
-import java.util.List;
-import java.util.UUID;
-
-import org.springframework.stereotype.Service;
-
+import com.investment.capital_markets_allocation_engine.investor.Investor;
 import com.investment.capital_markets_allocation_engine.investor.InvestorNotFoundException;
 import com.investment.capital_markets_allocation_engine.investor.InvestorRepository;
 import com.investment.capital_markets_allocation_engine.offering.Offering;
 import com.investment.capital_markets_allocation_engine.offering.OfferingNotFoundException;
 import com.investment.capital_markets_allocation_engine.offering.OfferingRepository;
 import com.investment.capital_markets_allocation_engine.offering.OfferingStatus;
-import com.investment.capital_markets_allocation_engine.offering.PrivatePlacement;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.UUID;
 
 @Service
 public class AllocationRequestService {
@@ -21,16 +20,17 @@ public class AllocationRequestService {
     private final InvestorRepository investorRepository;
 
     public AllocationRequestService(AllocationRequestRepository allocationRequestRepository,
-            OfferingRepository offeringRepository, InvestorRepository investorRepository) {
+            OfferingRepository offeringRepository,
+            InvestorRepository investorRepository) {
         this.allocationRequestRepository = allocationRequestRepository;
         this.offeringRepository = offeringRepository;
         this.investorRepository = investorRepository;
     }
 
     public AllocationRequestResponse submitRequest(UUID offeringId, CreateAllocationRequestRequest request) {
-        if (!investorRepository.existsById(request.investorId())) {
-            throw new InvestorNotFoundException(request.investorId());
-        }
+        Investor investor = investorRepository.findById(request.investorId())
+                .orElseThrow(() -> new InvestorNotFoundException(request.investorId()));
+
         Offering offering = offeringRepository.findById(offeringId)
                 .orElseThrow(() -> new OfferingNotFoundException(offeringId));
 
@@ -38,11 +38,7 @@ public class AllocationRequestService {
             throw new OfferingNotOpenException(offeringId);
         }
 
-        if (offering instanceof PrivatePlacement privatePlacement
-                && privatePlacement.getMinInvestment() != null
-                && request.requestedAmount().compareTo(privatePlacement.getMinInvestment()) < 0) {
-            throw new MinimumInvestmentNotMetException(privatePlacement.getMinInvestment());
-        }
+        offering.validateRequest(investor, request.requestedAmount()); // type-specific rules live here
 
         AllocationRequest allocationRequest = new AllocationRequest();
         allocationRequest.setOfferingId(offeringId);
@@ -65,5 +61,4 @@ public class AllocationRequestService {
                 .map(AllocationRequestResponse::from)
                 .toList();
     }
-
 }

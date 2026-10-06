@@ -12,7 +12,8 @@ public record OfferingResponse(
     int totalSupply,
     OfferingStatus status,
     Instant opensAt,
-    Instant closesAt
+    Instant closesAt,
+    Integer unallocatedShares
 ) {
     public static OfferingResponse from(Offering offering) {
         return new OfferingResponse(
@@ -23,7 +24,8 @@ public record OfferingResponse(
             offering.getTotalSupply(),
             offering.getStatus(),
             offering.getOpensAt(),
-            offering.getClosesAt()
+            offering.getClosesAt(),
+            offering.getUnallocatedShares()
         );
     }
 }

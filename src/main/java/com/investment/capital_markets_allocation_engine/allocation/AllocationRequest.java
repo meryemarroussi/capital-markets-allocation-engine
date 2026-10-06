@@ -31,6 +31,7 @@ public class AllocationRequest {
     private BigDecimal requestedAmount;
 
     private BigDecimal allocatedAmount;
+    private Integer allocatedShares;
 
     @Column(nullable = false)
     private Instant submittedAt = Instant.now();

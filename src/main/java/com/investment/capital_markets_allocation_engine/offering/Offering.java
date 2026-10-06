@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.investment.capital_markets_allocation_engine.investor.Investor;
+
 import jakarta.persistence.DiscriminatorColumn;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -38,6 +40,26 @@ public abstract class Offering {
     private Instant opensAt;
     private Instant closesAt;
 
+    private Integer unallocatedShares; // filled in when the offering is allocated
+
     @Version
     private long version;
+
+    public BigDecimal totalRaiseAmount() {
+        return pricePerShare.multiply(BigDecimal.valueOf(totalSupply));
+    }
+
+    /** Rules every offering shares. Subclasses add their own and call super. */
+    public void validateTerms() {
+        if (!closesAt.isAfter(opensAt)) {
+            throw new InvalidOfferingTermsException("closesAt must be after opensAt");
+        }
+    }
+
+    /** Rules about who may invest and how much. Subclasses add their own and call super. */
+    public void validateRequest(Investor investor, BigDecimal requestedAmount) {
+        if (requestedAmount.compareTo(pricePerShare) < 0) {
+            throw new MinimumInvestmentNotMetException(pricePerShare);
+        }
+    }
 }

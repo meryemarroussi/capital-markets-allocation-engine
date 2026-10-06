@@ -12,14 +12,15 @@ import java.util.UUID;
 
 @Service
 public class OfferingClosingService {
+
     private final OfferingRepository offeringRepository;
     private final AllocationRequestRepository allocationRequestRepository;
 
     public OfferingClosingService(OfferingRepository offeringRepository,
-        AllocationRequestRepository allocationRequestRepository) {
-            this.offeringRepository = offeringRepository;
-            this.allocationRequestRepository = allocationRequestRepository;
-        }
+                                   AllocationRequestRepository allocationRequestRepository) {
+        this.offeringRepository = offeringRepository;
+        this.allocationRequestRepository = allocationRequestRepository;
+    }
 
     @Transactional
     public OfferingResponse closeOffering(UUID offeringId) {
@@ -32,25 +33,32 @@ public class OfferingClosingService {
 
         List<AllocationRequest> requests = allocationRequestRepository.findByOfferingId(offeringId);
 
-        BigDecimal totalRaiseAmount = offering.getPricePerShare()
-            .multiply(BigDecimal.valueOf(offering.getTotalSupply()));
+        BigDecimal price = offering.getPricePerShare();
+        BigDecimal supply = BigDecimal.valueOf(offering.getTotalSupply());
 
         BigDecimal totalRequested = requests.stream()
             .map(AllocationRequest::getRequestedAmount)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        boolean oversubscribed = totalRequested.compareTo(totalRaiseAmount) > 0;
+        boolean oversubscribed = totalRequested.compareTo(offering.totalRaiseAmount()) > 0;
 
+        int sharesAllocated = 0;
         for (AllocationRequest request : requests) {
-            BigDecimal allocated = oversubscribed
-                ? request.getRequestedAmount()
-                    .multiply(totalRaiseAmount)
-                    .divide(totalRequested, 2, RoundingMode.DOWN)
-                : request.getRequestedAmount();
-            request.setAllocatedAmount(allocated);
+            int shares = oversubscribed
+                // requested / totalRequested = this investor's slice of demand; apply it to the supply
+                ? request.getRequestedAmount().multiply(supply)
+                    .divide(totalRequested, 0, RoundingMode.DOWN).intValueExact()
+                // enough supply for everyone: buy as many whole shares as the amount covers
+                : request.getRequestedAmount()
+                    .divide(price, 0, RoundingMode.DOWN).intValueExact();
+
+            request.setAllocatedShares(shares);
+            request.setAllocatedAmount(price.multiply(BigDecimal.valueOf(shares)));
+            sharesAllocated += shares;
         }
         allocationRequestRepository.saveAll(requests);
 
+        offering.setUnallocatedShares(offering.getTotalSupply() - sharesAllocated);
         offering.setStatus(OfferingStatus.ALLOCATED);
         return OfferingResponse.from(offeringRepository.save(offering));
     }

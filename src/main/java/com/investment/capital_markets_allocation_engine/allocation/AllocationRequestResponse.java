@@ -10,6 +10,7 @@ public record AllocationRequestResponse(
     UUID investorId,
     BigDecimal requestedAmount,
     BigDecimal allocatedAmount,
+    Integer allocatedShares,
     Instant submittedAt
 ) {
     public static AllocationRequestResponse from(AllocationRequest request) {
@@ -19,6 +20,7 @@ public record AllocationRequestResponse(
             request.getInvestorId(),
             request.getRequestedAmount(),
             request.getAllocatedAmount(),
+            request.getAllocatedShares(),
             request.getSubmittedAt()
         );
     }

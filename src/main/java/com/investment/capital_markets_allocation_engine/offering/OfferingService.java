@@ -5,12 +5,17 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.investment.capital_markets_allocation_engine.investor.InvestorNotFoundException;
+import com.investment.capital_markets_allocation_engine.investor.InvestorRepository;
+
 @Service
 public class OfferingService {
     private final OfferingRepository offeringRepository;
+    private final InvestorRepository investorRepository;
 
-    public OfferingService(OfferingRepository offeringRepository) {
+    public OfferingService(OfferingRepository offeringRepository, InvestorRepository investorRepository) {
         this.offeringRepository = offeringRepository;
+        this.investorRepository = investorRepository;
     }
 
     public OfferingResponse createOffering(CreateOfferingRequest request) {
@@ -23,7 +28,13 @@ public class OfferingService {
                 yield pp;
             }
             case SECONDARY -> {
+                UUID sellerId = request.sellingInvestorId();
+                if (sellerId != null) {
+                    investorRepository.findById(sellerId)
+                            .orElseThrow(() -> new InvestorNotFoundException(sellerId));
+                }
                 SecondaryOffering so = new SecondaryOffering();
+                so.setSellingInvestorId(sellerId);
                 so.setMinPrice(request.minPrice());
                 so.setMaxPrice(request.maxPrice());
                 yield so;
@@ -35,19 +46,21 @@ public class OfferingService {
         offering.setOpensAt(request.opensAt());
         offering.setClosesAt(request.closesAt());
 
+        offering.validateTerms();
+
         return OfferingResponse.from(offeringRepository.save(offering));
     }
 
     public List<OfferingResponse> getOpenOfferings() {
         return offeringRepository.findByStatus(OfferingStatus.OPEN)
-            .stream()
-            .map(OfferingResponse::from)
-            .toList();
+                .stream()
+                .map(OfferingResponse::from)
+                .toList();
     }
 
     public OfferingResponse getOffering(UUID id) {
         Offering offering = offeringRepository.findById(id)
-            .orElseThrow(() -> new OfferingNotFoundException(id));
+                .orElseThrow(() -> new OfferingNotFoundException(id));
         return OfferingResponse.from(offering);
     }
 }
