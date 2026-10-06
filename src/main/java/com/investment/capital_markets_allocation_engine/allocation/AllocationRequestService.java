@@ -5,6 +5,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.investment.capital_markets_allocation_engine.investor.InvestorNotFoundException;
+import com.investment.capital_markets_allocation_engine.investor.InvestorRepository;
 import com.investment.capital_markets_allocation_engine.offering.Offering;
 import com.investment.capital_markets_allocation_engine.offering.OfferingNotFoundException;
 import com.investment.capital_markets_allocation_engine.offering.OfferingRepository;
@@ -16,15 +18,21 @@ public class AllocationRequestService {
 
     private final AllocationRequestRepository allocationRequestRepository;
     private final OfferingRepository offeringRepository;
+    private final InvestorRepository investorRepository;
 
-    public AllocationRequestService(AllocationRequestRepository allocationRequestRepository,OfferingRepository offeringRepository) {
+    public AllocationRequestService(AllocationRequestRepository allocationRequestRepository,
+            OfferingRepository offeringRepository, InvestorRepository investorRepository) {
         this.allocationRequestRepository = allocationRequestRepository;
         this.offeringRepository = offeringRepository;
+        this.investorRepository = investorRepository;
     }
 
     public AllocationRequestResponse submitRequest(UUID offeringId, CreateAllocationRequestRequest request) {
+        if (!investorRepository.existsById(request.investorId())) {
+            throw new InvestorNotFoundException(request.investorId());
+        }
         Offering offering = offeringRepository.findById(offeringId)
-            .orElseThrow(() -> new OfferingNotFoundException(offeringId));
+                .orElseThrow(() -> new OfferingNotFoundException(offeringId));
 
         if (offering.getStatus() != OfferingStatus.OPEN) {
             throw new OfferingNotOpenException(offeringId);
@@ -46,16 +54,16 @@ public class AllocationRequestService {
 
     public List<AllocationRequestResponse> getRequestsForOffering(UUID offeringId) {
         return allocationRequestRepository.findByOfferingId(offeringId)
-            .stream()
-            .map(AllocationRequestResponse::from)
-            .toList();
+                .stream()
+                .map(AllocationRequestResponse::from)
+                .toList();
     }
 
     public List<AllocationRequestResponse> getRequestsForInvestor(UUID investorId) {
         return allocationRequestRepository.findByInvestorId(investorId)
-            .stream()
-            .map(AllocationRequestResponse::from)
-            .toList();
+                .stream()
+                .map(AllocationRequestResponse::from)
+                .toList();
     }
-    
+
 }

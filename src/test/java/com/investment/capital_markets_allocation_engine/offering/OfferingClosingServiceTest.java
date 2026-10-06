@@ -2,6 +2,9 @@ package com.investment.capital_markets_allocation_engine.offering;
 
 import com.investment.capital_markets_allocation_engine.allocation.AllocationRequestService;
 import com.investment.capital_markets_allocation_engine.allocation.CreateAllocationRequestRequest;
+import com.investment.capital_markets_allocation_engine.investor.CreateInvestorRequest;
+import com.investment.capital_markets_allocation_engine.investor.InvestorService;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,7 +22,8 @@ class OfferingClosingServiceTest {
     @Autowired private OfferingService offeringService;
     @Autowired private AllocationRequestService allocationRequestService;
     @Autowired private OfferingClosingService offeringClosingService;
-
+    @Autowired private InvestorService investorService;
+    
     @Test
     void scalesDownAllocationsProRataWhenOversubscribed() {
         // Total raise = 100 shares * $10 = $1000
@@ -29,11 +33,16 @@ class OfferingClosingServiceTest {
             null, null, null, null
         ));
 
+        UUID investorA = investorService.createInvestor(
+            new CreateInvestorRequest("Investor A", UUID.randomUUID() + "@test.com", false)).id();
+        UUID investorB = investorService.createInvestor(
+            new CreateInvestorRequest("Investor B", UUID.randomUUID() + "@test.com", false)).id();
+        
         // $800 + $400 = $1200 requested against $1000 available
         allocationRequestService.submitRequest(offering.id(),
-            new CreateAllocationRequestRequest(UUID.randomUUID(), new BigDecimal("800")));
+            new CreateAllocationRequestRequest(investorA, new BigDecimal("800")));
         allocationRequestService.submitRequest(offering.id(),
-            new CreateAllocationRequestRequest(UUID.randomUUID(), new BigDecimal("400")));
+            new CreateAllocationRequestRequest(investorB, new BigDecimal("400")));
 
         offeringClosingService.closeOffering(offering.id());
 
