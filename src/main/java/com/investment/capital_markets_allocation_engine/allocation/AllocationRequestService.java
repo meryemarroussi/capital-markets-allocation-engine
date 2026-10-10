@@ -7,6 +7,9 @@ import com.investment.capital_markets_allocation_engine.offering.Offering;
 import com.investment.capital_markets_allocation_engine.offering.OfferingNotFoundException;
 import com.investment.capital_markets_allocation_engine.offering.OfferingRepository;
 import com.investment.capital_markets_allocation_engine.offering.OfferingStatus;
+
+import jakarta.transaction.Transactional;
+
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,11 +30,12 @@ public class AllocationRequestService {
         this.investorRepository = investorRepository;
     }
 
+    @Transactional
     public AllocationRequestResponse submitRequest(UUID offeringId, CreateAllocationRequestRequest request) {
         Investor investor = investorRepository.findById(request.investorId())
                 .orElseThrow(() -> new InvestorNotFoundException(request.investorId()));
 
-        Offering offering = offeringRepository.findById(offeringId)
+        Offering offering = offeringRepository.findByIdForShare(offeringId)
                 .orElseThrow(() -> new OfferingNotFoundException(offeringId));
 
         if (offering.getStatus() != OfferingStatus.OPEN) {

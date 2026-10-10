@@ -24,7 +24,7 @@ public class OfferingClosingService {
 
     @Transactional
     public OfferingResponse closeOffering(UUID offeringId) {
-        Offering offering = offeringRepository.findById(offeringId)
+        Offering offering = offeringRepository.findByIdForUpdate(offeringId)
             .orElseThrow(() -> new OfferingNotFoundException(offeringId));
 
         if (offering.getStatus() != OfferingStatus.OPEN) {
