@@ -10,12 +10,12 @@ Instead of a simple first-come-first-served booking model, this engine reflects 
 
 - **Multiple offering types** — IPO, private placement, and secondary offering, each with type-specific rules (e.g. minimum investment thresholds for private placements)
 - **Pro-rata allocation** — automatic proportional scaling when an offering is oversubscribed
-- **Role-based access** — separate flows for investors (submit requests) and issuers (create/manage offerings)
-- **Concurrency-safe closing** — optimistic locking ensures an offering's allocation calculation runs exactly once, even under concurrent close attempts
+- **Whole-share allocation** — allocations are rounded down to whole shares, and leftover shares are recorded on the offering
+- **Concurrency-safe closing and submitting** — pessimistic locking ensures the allocation calculation runs exactly once and that no accepted request is ever left out of it, even under concurrent calls
 
 ## Tech Stack
 
-- **Java 17+**
+- **Java 25**
 - **Spring Boot** — REST API
 - **Spring Data JPA** — persistence layer
 - **H2** — in-memory database for local development (swappable for PostgreSQL)
@@ -25,7 +25,7 @@ Instead of a simple first-come-first-served booking model, this engine reflects 
 
 ### Prerequisites
 
-- JDK 17 or higher
+- JDK 25
 - Git
 
 ### Running locally
@@ -46,23 +46,26 @@ The API will be available at `http://localhost:8080`.
 
 ## API Overview
 
-| Method & Path | Role | Description |
-|---|---|---|
-| `GET /offerings` | Investor | List open offerings |
-| `GET /offerings/{id}` | Investor | View offering details and remaining supply |
-| `POST /offerings` | Issuer | Create a new offering |
-| `POST /offerings/{id}/close` | Issuer | Close an offering and trigger pro-rata allocation |
-| `POST /offerings/{id}/allocation-requests` | Investor | Submit an allocation request |
-| `GET /offerings/{id}/allocation-requests` | Issuer | View all requests for an offering |
-| `GET /me/allocation-requests` | Investor | View own requests and final allocations |
+| Method & Path | Description |
+|---|---|
+| `POST /investors` | Create an investor |
+| `GET /investors/{id}` | Get an investor |
+| `GET /investors/{id}/allocation-requests` | View an investor's requests and final allocations |
+| `GET /offerings` | List open offerings |
+| `GET /offerings/{id}` | View offering details |
+| `POST /offerings` | Create a new offering |
+| `POST /offerings/{id}/close` | Close an offering and trigger pro-rata allocation |
+| `POST /offerings/{id}/allocation-requests` | Submit an allocation request |
+| `GET /offerings/{id}/allocation-requests` | View all requests for an offering |
 
 ## Project Structure
 
 ```
-com.investment.capitalmarketsallocationengine
-├── offering/       # Offering entity, repository, service, controller
+com.investment.capital_markets_allocation_engine
+├── offering/       # Offering entity and subclasses, closing logic, repository, service, controller
 ├── investor/       # Investor entity, repository, service, controller
 ├── allocation/     # AllocationRequest entity, repository, service, controller
+├── common/         # Global exception handling
 └── CapitalMarketsAllocationEngineApplication.java
 ```
 
@@ -70,6 +73,8 @@ com.investment.capitalmarketsallocationengine
 
 Out of scope for v1, planned for later:
 
+- JWT authentication with investor and issuer roles (not implemented yet — all endpoints are currently open)
+- Enforce the offering's opening and closing dates
 - Real payment processing / settlement
 - KYC/AML and accredited investor verification
 - Secondary market trading after allocation
